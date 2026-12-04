@@ -42,12 +42,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.bk.hushling"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
-    }
+    applicationId = "com.bk.hushling"
+    minSdk = 24
+    targetSdk = flutter.targetSdkVersion
+    versionCode = flutter.versionCode
+    versionName = flutter.versionName
+}
 
     buildTypes {
         getByName("release") {
