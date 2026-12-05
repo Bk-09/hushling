@@ -1,4 +1,4 @@
-package com.example.calm
+package com.bk.hushling
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -22,6 +22,7 @@ class CalmButton extends StatefulWidget {
   final double titleSize;
   final double subSize;
   final bool pulse;
+  final IconData? icon;
 
   const CalmButton({
     super.key,
@@ -36,6 +37,7 @@ class CalmButton extends StatefulWidget {
     this.titleSize = 30,
     this.subSize = 19,
     this.pulse = false,
+    this.icon,
   });
 
   @override
@@ -96,7 +98,12 @@ class _CalmButtonState extends State<CalmButton> with SingleTickerProviderStateM
                     BoxShadow(color: kText.withAlpha(46), blurRadius: 22, offset: Offset(0, 10 - 4 * h)),
                   ],
                 ),
-                child: w.subtitle.isEmpty
+                                child: w.icon != null
+                    ? Icon(w.icon,
+                        size: w.titleSize,
+                        color: w.textColor,
+                        semanticLabel: w.title)
+                    : w.subtitle.isEmpty
                     ? Text(w.title,
                         maxLines: 1,
                         softWrap: false,
@@ -159,8 +166,14 @@ class _SoundButtonState extends State<SoundButton> {
   @override
   Widget build(BuildContext context) {
     return CalmButton(
-      rect: widget.rect,
-      title: Sound.enabled ? 'Sound: on' : 'Sound: off',
+            rect: Rect.fromLTWH(
+        widget.rect.right - widget.rect.height,
+        widget.rect.top,
+        widget.rect.height,
+        widget.rect.height,
+      ),
+            title: Sound.enabled ? 'Sound: on' : 'Sound: off',
+      icon: Sound.enabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
       color: widget.color,
       hoverColor: widget.hoverColor,
       textColor: widget.textColor,
