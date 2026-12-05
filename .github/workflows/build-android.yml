@@ -1,0 +1,115 @@
+
+name: Hushling - Android Release Build
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hushling-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Signed AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # 1. Checkout source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Install Java 17
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 3. Install exact Flutter version
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.38.0'
+          cache: true
+
+      # 4. Verify environment
+      - name: Verify Flutter and Java
+        run: |
+          flutter --version
+          java -version
+          flutter doctor -v
+
+      # 5. Install Flutter dependencies
+      - name: Install dependencies
+        run: flutter pub get
+
+      # 6. Restore Android upload keystore
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: KEYSTORE_BASE64 secret is missing."
+            exit 1
+          fi
+
+          printf '%s' "$KEYSTORE_BASE64" \
+            | base64 --decode > android/app/upload-keystore.jks
+
+          test -s android/app/upload-keystore.jks
+          chmod 600 android/app/upload-keystore.jks
+
+      # 7. Generate signing configuration
+      - name: Create key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$STORE_PASSWORD" ] || \
+             [ -z "$KEY_PASSWORD" ] || \
+             [ -z "$KEY_ALIAS" ]; then
+            echo "ERROR: One or more signing secrets are missing."
+            exit 1
+          fi
+
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
+            "$STORE_PASSWORD" \
+            "$KEY_PASSWORD" \
+            "$KEY_ALIAS" > android/key.properties
+
+          chmod 600 android/key.properties
+
+      # 8. Build signed Android App Bundle
+      - name: Build release AAB
+        run: flutter build appbundle --release
+
+      # 9. Verify generated AAB
+      - name: Verify AAB
+        run: |
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+
+          if [ ! -s "$AAB" ]; then
+            echo "ERROR: AAB was not generated."
+            exit 1
+          fi
+
+          ls -lh "$AAB"
+
+      # 10. Upload build artifact
+      - name: Upload release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: hushling-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
